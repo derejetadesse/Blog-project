@@ -1,350 +1,190 @@
-# Create a cybersecurity-focused professional portfolio site for the user.
-# Files: index.html, styles.css, script.js, posts/, assets/ (favicon + cover), README.md, and a placeholder resume.pdf.
-
-import os, zipfile, datetime
-from PIL import Image, ImageDraw
-
-base = "/mnt/data/cyber_portfolio_site"
-os.makedirs(base, exist_ok=True)
-os.makedirs(f"{base}/assets", exist_ok=True)
-os.makedirs(f"{base}/posts", exist_ok=True)
-
-now = datetime.datetime.utcnow().strftime("%Y-%m-%d")
-
-index_html = f"""<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Dereje Deressa — Cybersecurity Portfolio</title>
-  <meta name="description" content="Portfolio of Dereje Deressa — Cybersecurity Analyst (SOC, GRC, Cloud Security). Projects, skills, certifications, and writing.">
-  <meta property="og:title" content="Dereje Deressa — Cybersecurity Portfolio">
-  <meta property="og:description" content="SOC | Threat Hunting | Linux | Cloud Security | ISO 27001">
-  <meta property="og:image" content="assets/cover.png">
-  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css">
+  <meta name="description" content="SOC, Threat Hunting, Linux, Cloud Security (AWS). Projects, skills, certifications, and writing." />
+  <style>
+    :root{
+      --bg:#0b0c0f; --surface:#111318; --text:#e7eaf2; --muted:#9aa3b2;
+      --brand:#4e9eff; --accent:#22c55e; --border:rgba(255,255,255,.08);
+      --radius:16px;
+    }
+    @media (prefers-color-scheme: light){
+      :root{ --bg:#fff; --surface:#f6f7f9; --text:#111319; --muted:#667085; --brand:#2563eb; --accent:#16a34a; --border:rgba(0,0,0,.08) }
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;padding:0}
+    body{font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text)}
+    a{color:var(--brand);text-decoration:none} a:hover{text-decoration:underline}
+
+    .site-header{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:14px 20px}
+    .logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.2px;color:var(--text)}
+    .nav .menu{display:flex;list-style:none;padding:0;margin:0;gap:12px;align-items:center}
+    .nav-toggle{display:none;background:transparent;border:1px solid var(--border);padding:6px 10px;border-radius:10px;color:var(--text)}
+    .btn{display:inline-block;padding:10px 14px;border-radius:12px;background:var(--brand);color:#fff;font-weight:700}
+    .btn.ghost{background:transparent;border:1px solid var(--border);color:var(--text)}
+    .ghost{background:transparent;border:1px solid var(--border);padding:6px 10px;border-radius:12px;color:var(--text)}
+
+    .hero{padding:64px 20px;max-width:1000px;margin:0 auto;text-align:center}
+    .hero .eyebrow{color:var(--accent);text-transform:uppercase;letter-spacing:.12em;font-weight:700;font-size:.9rem}
+    .hero h1{font-size:clamp(28px,4vw,42px);margin:8px 0 10px}
+    .cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+
+    .stack{padding:28px 20px;max-width:1000px;margin:0 auto}
+    .grid.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+    .card h3{margin:0 0 6px}
+    .pill-cloud{display:flex;flex-wrap:wrap;gap:10px}
+    .pill-cloud span{border:1px solid var(--border);padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.03)}
+    .keypoints{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;padding-left:18px}
+    .meta{color:var(--muted);font-size:.9rem}
+    .site-footer{padding:24px 20px;text-align:center;color:var(--muted);border-top:1px solid var(--border)}
+
+    @media (max-width:720px){
+      .nav .menu{display:none;flex-direction:column;align-items:flex-start;padding:10px;background:var(--surface);border:1px solid var(--border);border-radius:12px;position:absolute;right:16px;top:60px;width:min(90vw,320px);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+      .nav .menu.open{display:flex}
+      .nav-toggle{display:inline-block}
+    }
+  </style>
 </head>
 <body>
-<header class="site-header">
-  <a class="logo" href="/"><img src="assets/favicon.svg" alt="" width="28" height="28"> Dereje Deressa</a>
-  <nav class="nav">
-    <button class="nav-toggle" aria-expanded="false" aria-controls="menu" aria-label="Toggle menu">☰</button>
-    <ul id="menu" class="menu">
-      <li><a href="#projects">Projects</a></li>
-      <li><a href="#skills">Skills</a></li>
-      <li><a href="#certs">Certifications</a></li>
-      <li><a href="#posts">Writing</a></li>
-      <li><a href="assets/resume.pdf" target="_blank" rel="noopener">Resume</a></li>
-      <li><a href="#contact">Contact</a></li>
-      <li><button id="themeToggle" class="ghost" aria-label="Toggle theme">🌗</button></li>
-    </ul>
-  </nav>
-</header>
+  <header class="site-header">
+    <a class="logo" href="#">Dereje Deressa</a>
+    <nav class="nav">
+      <button class="nav-toggle" aria-expanded="false" aria-controls="menu" aria-label="Toggle menu">☰</button>
+      <ul id="menu" class="menu">
+        <li><a href="#projects">Projects</a></li>
+        <li><a href="#skills">Skills</a></li>
+        <li><a href="#certs">Certifications</a></li>
+        <li><a href="#posts">Writing</a></li>
+        <li><a href="#contact">Contact</a></li>
+        <li><button id="themeToggle" class="ghost" aria-label="Toggle theme">🌗</button></li>
+      </ul>
+    </nav>
+  </header>
 
-<main>
-  <section class="hero">
-    <p class="eyebrow">Cybersecurity Analyst · SOC · GRC · Cloud Security</p>
-    <h1>Defending systems with data-driven security.</h1>
-    <p>I investigate threats, build hands-on labs, and document repeatable processes that reduce risk. Focus areas: SOC operations, Linux, SIEM, MITRE ATT&CK, and AWS security.</p>
-    <div class="cta">
-      <a class="btn" href="#projects">View Projects</a>
-      <a class="btn ghost" href="assets/resume.pdf" target="_blank" rel="noopener">Download Resume</a>
-      <a class="btn ghost" href="https://www.linkedin.com/in/derejederessa/" target="_blank" rel="noopener">LinkedIn</a>
-      <a class="btn ghost" href="https://github.com/derejetadesse" target="_blank" rel="noopener">GitHub</a>
-    </div>
-  </section>
+  <main>
+    <section class="hero">
+      <p class="eyebrow">Cybersecurity Analyst · SOC · GRC · Cloud Security</p>
+      <h1>Defending systems with data-driven security.</h1>
+      <p>I investigate threats, build hands-on labs, and document repeatable processes that reduce risk. Focus areas: SOC operations, Linux, SIEM, MITRE ATT&CK, and AWS security.</p>
+      <div class="cta">
+        <a class="btn" href="#projects">View Projects</a>
+        <a class="btn ghost" href="https://www.linkedin.com/in/derejederessa/" target="_blank" rel="noopener">LinkedIn</a>
+        <a class="btn ghost" href="https://github.com/derejetadesse" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </section>
 
-  <section id="projects" class="stack">
-    <h2>Featured Projects</h2>
-    <div class="grid cards">
-      <article class="card">
-        <h3>Home SOC Lab with Splunk</h3>
-        <p class="meta">SIEM · Detection Engineering</p>
-        <ul>
-          <li>Ingested Windows, Linux, and network logs into Splunk.</li>
-          <li>Created detection searches for brute force, web shell activity, and suspicious PowerShell.</li>
-          <li>Built dashboards and alerts; documented IR runbooks.</li>
-        </ul>
-        <p><a class="readmore" href="#" target="_blank" rel="noopener">Case study (add link) →</a></p>
-      </article>
+    <section id="projects" class="stack">
+      <h2>Featured Projects</h2>
+      <div class="grid cards">
+        <article class="card">
+          <h3>Home SOC Lab with Splunk</h3>
+          <p class="meta">SIEM · Detection Engineering</p>
+          <ul>
+            <li>Ingested Windows, Linux, and network logs into Splunk.</li>
+            <li>Detections: brute force, web shells, suspicious PowerShell.</li>
+            <li>Dashboards & alerts with documented IR runbooks.</li>
+          </ul>
+          <p class="meta"><em>(Add your case-study link here)</em></p>
+        </article>
+        <article class="card">
+          <h3>PCAP → IOC Extractor</h3>
+          <p class="meta">Python · Threat Hunting</p>
+          <ul>
+            <li>Parses pcap, extracts domains/IPs/hashes.</li>
+            <li>Optional enrichment with OTX/VirusTotal.</li>
+            <li>Exports CSV for SIEM hunting lists.</li>
+          </ul>
+          <p class="meta"><em>(Add repo link)</em></p>
+        </article>
+        <article class="card">
+          <h3>AWS Guardrails Blueprint</h3>
+          <p class="meta">AWS · Security Architecture</p>
+          <ul>
+            <li>Baseline: IAM least privilege, CloudTrail, GuardDuty, WAF.</li>
+            <li>Findings routed to email/Slack with Lambda.</li>
+            <li>Step-by-step deployment notes.</li>
+          </ul>
+          <p class="meta"><em>(Add notes link)</em></p>
+        </article>
+      </div>
+    </section>
 
-      <article class="card">
-        <h3>PCAP to IOC Extractor</h3>
-        <p class="meta">Python · Threat Hunting</p>
-        <ul>
-          <li>Parsed pcap files and extracted domains, IPs, and hashes.</li>
-          <li>Enriched indicators with VirusTotal / OTX (optional).</li>
-          <li>Exported CSV for SIEM hunting lists.</li>
-        </ul>
-        <p><a class="readmore" href="#" target="_blank" rel="noopener">GitHub repo (add link) →</a></p>
-      </article>
+    <section id="skills" class="stack">
+      <h2>Skills & Tools</h2>
+      <div class="pill-cloud">
+        <span>SIEM (Splunk, QRadar)</span><span>Linux</span><span>Windows Event Logs</span>
+        <span>MITRE ATT&CK</span><span>Threat Hunting</span><span>Incident Response</span>
+        <span>Packet Analysis</span><span>Suricata</span><span>Firewall/WAF</span>
+        <span>AWS Security</span><span>Python</span><span>Bash</span><span>Git/GitHub</span>
+        <span>ISO 27001 / GRC</span><span>NIST CSF</span>
+      </div>
+    </section>
 
-      <article class="card">
-        <h3>AWS Guardrails Blueprint</h3>
-        <p class="meta">AWS · Security Architecture</p>
-        <ul>
-          <li>Deployed baseline controls: IAM least privilege, CloudTrail, GuardDuty, and WAF.</li>
-          <li>Automated findings routing to Slack/Email with Lambda.</li>
-          <li>Wrote step-by-step setup guide.</li>
-        </ul>
-        <p><a class="readmore" href="#" target="_blank" rel="noopener">Architecture notes (add link) →</a></p>
-      </article>
-    </div>
-  </section>
+    <section id="certs" class="stack">
+      <h2>Certifications & Training</h2>
+      <ul class="keypoints">
+        <li>CompTIA Linux+ (in progress)</li>
+        <li>CompTIA CySA+ (studying)</li>
+        <li>AWS Certified AI Practitioner (studying)</li>
+        <li>ISO 27001 Foundations & Policy Crafting</li>
+        <li>MITRE ATT&CK & D3FEND</li>
+      </ul>
+    </section>
 
-  <section id="skills" class="stack">
-    <h2>Skills & Tools</h2>
-    <div class="pill-cloud">
-      <span>SIEM (Splunk, QRadar)</span><span>Linux</span><span>Windows Event Logs</span>
-      <span>MITRE ATT&CK</span><span>Threat Hunting</span><span>Incident Response</span>
-      <span>Packet Analysis</span><span>Suricata</span><span>Firewall/WAF</span>
-      <span>AWS Security</span><span>Python</span><span>Bash</span><span>Git/GitHub</span>
-      <span>ISO 27001 / GRC</span><span>NIST CSF</span>
-    </div>
-  </section>
+    <section id="posts" class="stack">
+      <h2>Writing</h2>
+      <div class="grid cards">
+        <article class="card">
+          <h3><a href="#">How I Built a Home SOC Lab</a></h3>
+          <p class="meta">6 min read</p>
+          <p>Data sources, detections, dashboards, and lessons learned.</p>
+        </article>
+        <article class="card">
+          <h3><a href="#">Incident Triage Checklist</a></h3>
+          <p class="meta">4 min read</p>
+          <p>A checklist that standardizes first response for analysts.</p>
+        </article>
+      </div>
+    </section>
 
-  <section id="certs" class="stack">
-    <h2>Certifications & Training</h2>
-    <ul class="keypoints">
-      <li>CompTIA Linux+ (in progress)</li>
-      <li>CompTIA CySA+ (studying)</li>
-      <li>AWS Certified AI Practitioner (studying)</li>
-      <li>ISO 27001 Foundations & Policy Crafting</li>
-      <li>MITRE ATT&CK & D3FEND</li>
-    </ul>
-  </section>
+    <section id="contact" class="stack">
+      <h2>Contact</h2>
+      <p>Email: <a href="mailto:derejetadese@gmail.com">derejetadese@gmail.com</a> · LinkedIn: <a href="https://www.linkedin.com/in/derejederessa/" target="_blank" rel="noopener">/in/derejederessa</a></p>
+    </section>
+  </main>
 
-  <section id="posts" class="stack">
-    <h2>Writing</h2>
-    <div class="grid cards">
-      <article class="card">
-        <h3><a href="posts/how-i-built-a-home-soc.html">How I Built a Home SOC Lab</a></h3>
-        <p class="meta">{now} • 6 min read</p>
-        <p>Data sources, detections, dashboards, and lessons learned.</p>
-      </article>
-      <article class="card">
-        <h3><a href="posts/incident-triage-checklist.html">Incident Triage Checklist</a></h3>
-        <p class="meta">{now} • 4 min read</p>
-        <p>A simple checklist for analysts to standardize first response.</p>
-      </article>
-    </div>
-  </section>
+  <footer class="site-footer">
+    <p>© <span id="year"></span> Dereje Deressa · Built with GitHub Pages.</p>
+  </footer>
 
-  <section id="contact" class="stack">
-    <h2>Contact</h2>
-    <p>Email: <a href="mailto:derejetadese@gmail.com">derejetadese@gmail.com</a> · LinkedIn: <a href="https://www.linkedin.com/in/derejederessa/" target="_blank" rel="noopener">/in/derejederessa</a></p>
-  </section>
-</main>
-
-<footer class="site-footer">
-  <p>© <span id="year"></span> Dereje Deressa · Built with GitHub Pages.</p>
-</footer>
-
-<script src="script.js"></script>
+  <script>
+    // Mobile menu
+    const navToggle = document.querySelector('.nav-toggle');
+    const menu = document.getElementById('menu');
+    if (navToggle && menu){
+      navToggle.addEventListener('click', () => {
+        const open = menu.classList.toggle('open');
+        navToggle.setAttribute('aria-expanded', String(open));
+      });
+    }
+    // Theme toggle
+    const themeToggle = document.getElementById('themeToggle');
+    if (themeToggle){
+      const key='preferred-theme';
+      const apply = m => document.documentElement.dataset.theme = m;
+      themeToggle.addEventListener('click', () => {
+        const next = (localStorage.getItem(key)==='dark') ? 'light' : 'dark';
+        localStorage.setItem(key,next); apply(next);
+      });
+      const saved = localStorage.getItem(key); if(saved) apply(saved);
+    }
+    // Year
+    const yearSpan = document.getElementById('year');
+    if (yearSpan) yearSpan.textContent = new Date().getFullYear();
+  </script>
 </body>
 </html>
-"""
-
-styles_css = """/* Cybersecurity portfolio theme */
-:root{
-  --bg: #0b0c0f;
-  --surface: #111318;
-  --text: #e7eaf2;
-  --muted: #9aa3b2;
-  --brand: #4e9eff;
-  --accent: #22c55e;
-  --border: rgba(255,255,255,.08);
-  --radius: 16px;
-}
-@media (prefers-color-scheme: light){
-  :root{ --bg:#ffffff; --surface:#f6f7f9; --text:#111319; --muted:#667085; --brand:#2563eb; --accent:#16a34a; --border: rgba(0,0,0,.08); }
-}
-*{box-sizing:border-box}
-html,body{margin:0;padding:0}
-body{
-  font:16px/1.6 system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
-  background:var(--bg); color:var(--text);
-}
-a{color:var(--brand); text-decoration:none}
-a:hover{text-decoration:underline}
-.site-header{
-  position:sticky; top:0; z-index:10; background:var(--bg);
-  border-bottom:1px solid var(--border);
-  display:flex; align-items:center; justify-content:space-between; padding:14px 20px;
-}
-.logo{display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.2px; color:var(--text)}
-.nav .menu{display:flex; list-style:none; padding:0; margin:0; gap:12px; align-items:center}
-.nav-toggle{display:none; background:transparent; border:1px solid var(--border); padding:6px 10px; border-radius:10px; color:var(--text)}
-.btn{display:inline-block; padding:10px 14px; border-radius:12px; background:var(--brand); color:#fff; font-weight:700}
-.btn.ghost{background:transparent; border:1px solid var(--border); color:var(--text)}
-.ghost{background:transparent; border:1px solid var(--border); padding:6px 10px; border-radius:12px; color:var(--text)}
-.hero{padding:64px 20px; max-width:1000px; margin:0 auto; text-align:center}
-.hero .eyebrow{color:var(--accent); text-transform:uppercase; letter-spacing:.12em; font-weight:700; font-size:.9rem}
-.hero h1{font-size:clamp(28px, 4vw, 42px); margin:8px 0 10px}
-.cta{display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:10px}
-.stack{padding:28px 20px; max-width:1000px; margin:0 auto}
-.grid.cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px}
-.card{background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:18px}
-.card h3{margin:0 0 6px}
-.pill-cloud{display:flex; flex-wrap:wrap; gap:10px}
-.pill-cloud span{border:1px solid var(--border); padding:6px 10px; border-radius:999px; background:rgba(255,255,255,.03)}
-.keypoints{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; padding-left:18px}
-.meta{color:var(--muted); font-size:.9rem}
-.site-footer{padding:24px 20px; text-align:center; color:var(--muted); border-top:1px solid var(--border)}
-@media (max-width: 720px){
-  .nav .menu{display:none; flex-direction:column; align-items:flex-start; padding:10px; background:var(--surface); border:1px solid var(--border); border-radius:12px; position:absolute; right:16px; top:60px; width:min(90vw,320px); box-shadow:0 10px 30px rgba(0,0,0,.25)}
-  .nav .menu.open{display:flex}
-  .nav-toggle{display:inline-block}
-}
-"""
-
-script_js = r"""// Mobile nav + theme toggle + current year
-const navToggle = document.querySelector('.nav-toggle');
-const menu = document.getElementById('menu');
-const themeToggle = document.getElementById('themeToggle');
-const yearSpan = document.getElementById('year');
-
-if (navToggle && menu){
-  navToggle.addEventListener('click', () => {
-    const open = menu.classList.toggle('open');
-    navToggle.setAttribute('aria-expanded', String(open));
-  });
-}
-
-if (themeToggle){
-  const key = 'preferred-theme';
-  const apply = (mode) => { document.documentElement.dataset.theme = mode; };
-  themeToggle.addEventListener('click', () => {
-    const next = (localStorage.getItem(key) === 'dark') ? 'light' : 'dark';
-    localStorage.setItem(key, next); apply(next);
-  });
-  const saved = localStorage.getItem(key); if (saved) apply(saved);
-}
-
-if (yearSpan){ yearSpan.textContent = new Date().getFullYear(); }
-"""
-
-post1 = f"""<!doctype html><html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>How I Built a Home SOC Lab</title>
-<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../styles.css">
-</head><body>
-<header class="site-header">
-  <a class="logo" href="/"><img src="../assets/favicon.svg" alt="" width="28" height="28"> Dereje Deressa</a>
-  <nav class="nav"><ul class="menu"><li><a href="../index.html#posts">Back to Writing</a></li></ul></nav>
-</header>
-<main class="stack">
-  <article>
-    <h1>How I Built a Home SOC Lab</h1>
-    <p class="meta">{now} • 6 min read</p>
-    <p>This guide outlines how I set up a home SOC lab for practicing detection and response.</p>
-    <h2>Architecture</h2>
-    <ul>
-      <li>Windows VM (event logs via Winlogbeat)</li>
-      <li>Ubuntu VM (auth logs via Filebeat)</li>
-      <li>Splunk Free on a separate VM</li>
-      <li>Optional: Security Onion for network telemetry</li>
-    </ul>
-    <h2>Detections</h2>
-    <ul>
-      <li>Brute-force logons (4625/4624 patterns)</li>
-      <li>Suspicious PowerShell (ScriptBlockLogging)</li>
-      <li>Web shell indicators</li>
-    </ul>
-    <h2>Results</h2>
-    <p>Dashboards and alerts validated against simulated attacks; runbooks capture triage steps.</p>
-  </article>
-</main>
-<footer class="site-footer"><p>© <span id="year"></span> Dereje Deressa</p></footer>
-<script src="../script.js"></script>
-</body></html>
-"""
-
-post2 = f"""<!doctype html><html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Incident Triage Checklist</title>
-<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../styles.css">
-</head><body>
-<header class="site-header">
-  <a class="logo" href="/"><img src="../assets/favicon.svg" alt="" width="28" height="28"> Dereje Deressa</a>
-  <nav class="nav"><ul class="menu"><li><a href="../index.html#posts">Back to Writing</a></li></ul></nav>
-</header>
-<main class="stack">
-  <article>
-    <h1>Incident Triage Checklist</h1>
-    <p class="meta">{now} • 4 min read</p>
-    <ol>
-      <li>Validate the alert (false positive checks).</li>
-      <li>Identify scope: host/user/time window.</li>
-      <li>Collect artifacts: logs, PCAP, hashes.</li>
-      <li>Containment options: disable account, isolate host.</li>
-      <li>Eradication & recovery: patch, reset creds, reimage if needed.</li>
-      <li>Lessons learned: update detections & playbooks.</li>
-    </ol>
-  </article>
-</main>
-<footer class="site-footer"><p>© <span id="year"></span> Dereje Deressa</p></footer>
-<script src="../script.js"></script>
-</body></html>
-"""
-
-favicon_svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#4e9eff"/><stop offset="1" stop-color="#22c55e"/></linearGradient></defs>
-  <rect width="64" height="64" rx="14" fill="url(#g)"/>
-  <path d="M18 40c0-9 11-18 24-20-7 6-10 13-10 20 0 5 2 8 4 10-8 0-18-3-18-10z" fill="#fff" opacity=".9"/>
-  <circle cx="40" cy="20" r="5" fill="#fff"/>
-</svg>
-"""
-
-readme_md = """# Dereje Deressa — Cybersecurity Portfolio (GitHub Pages)
-
-A clean, responsive, no-build portfolio for a cybersecurity professional.
-
-## Sections
-- Hero / summary
-- Featured projects
-- Skills & tools
-- Certifications & training
-- Writing (blog posts)
-- Resume
-- Contact
-
-## Customize
-- Replace text in `index.html` with your details.
-- Add posts under `/posts/` and link them from the Writing section.
-- Replace `assets/resume.pdf` with your resume (same filename).
-- Swap colors in `styles.css` via CSS variables.
-"""
-
-# Write files
-open(f"{base}/index.html","w",encoding="utf-8").write(index_html)
-open(f"{base}/styles.css","w",encoding="utf-8").write(styles_css)
-open(f"{base}/script.js","w",encoding="utf-8").write(script_js)
-open(f"{base}/posts/how-i-built-a-home-soc.html","w",encoding="utf-8").write(post1)
-open(f"{base}/posts/incident-triage-checklist.html","w",encoding="utf-8").write(post2)
-open(f"{base}/assets/favicon.svg","w",encoding="utf-8").write(favicon_svg)
-open(f"{base}/README.md","w",encoding="utf-8").write(readme_md)
-
-# Placeholder cover.png
-img = Image.new("RGB", (1200, 630), (9,11,15))
-draw = ImageDraw.Draw(img)
-draw.rectangle([40,40,1160,590], outline=(78,142,255), width=6)
-draw.text((70,80), "Cybersecurity Portfolio", fill=(230,232,239))
-draw.text((70,150), "Dereje Deressa", fill=(166,173,187))
-img.save(f"{base}/assets/cover.png")
-
-# Tiny empty resume placeholder
-open(f"{base}/assets/resume.pdf","wb").write(b"%PDF-1.4\n%EOF\n")
-
-# Zip it
-zip_path = "/mnt/data/cyber_portfolio_site.zip"
-with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
-    for root, _, files in os.walk(base):
-        for f in files:
-            full = os.path.join(root, f)
-            z.write(full, arcname=os.path.relpath(full, base))
-
-zip_path
